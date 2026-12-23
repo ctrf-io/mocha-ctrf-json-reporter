@@ -15,6 +15,7 @@ export function unitContext() {
 			["repeated", configuredOptions],
 			["defaults", {}],
 			["minimal-option", { minimal: true }],
+			["parallel-worker", configuredOptions, "parallel"],
 			["empty-run-id", { runId: "" }],
 			["empty-run", {}, "empty"],
 			[
@@ -69,6 +70,8 @@ export function unitContext() {
 					fullTitle: () => `${suite} ${title}`,
 					titlePath: () => [suite, title],
 					currentRetry: () => attempt,
+					// The private field a parallel worker adds to its test events.
+					...(mode === "parallel" ? { __ctrfMochaWorker__: "1" } : {}),
 				};
 				const attempts = [];
 				const extra =
@@ -110,6 +113,7 @@ export function unitContext() {
 					retry,
 					attempts,
 					extra,
+					...(mode === "parallel" ? { worker: "1" } : {}),
 					...(error
 						? {
 								error: {

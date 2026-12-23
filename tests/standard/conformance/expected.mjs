@@ -15,6 +15,14 @@ export const configuredOptions = {
 	osVersion: "fixture-version",
 	testEnvironment: "fixture-environment",
 };
+// A parallel worker is named by its Mocha worker id, after the shard label when
+// there is one. Serial runs have no worker.
+const thread = (test, options) =>
+	test.worker === undefined
+		? {}
+		: {
+				threadId: `${options.shardId ? `${options.shardId}/` : ""}worker-${test.worker}`,
+			};
 export function expectedReport(native, options = {}) {
 	const tests = native.map((test) => {
 		const status = ["passed", "failed", "pending", "skipped"].includes(
@@ -38,6 +46,10 @@ export function expectedReport(native, options = {}) {
 					}
 				: {}),
 			...(test.extra ? { extra: test.extra } : {}),
+			...thread(test, options),
+			...(test.attempts.length
+				? { retryAttempts: test.attempts.map(() => thread(test, options)) }
+				: {}),
 			sourceAttempts: [
 				...test.attempts.map((a) => ({
 					status: "failed",

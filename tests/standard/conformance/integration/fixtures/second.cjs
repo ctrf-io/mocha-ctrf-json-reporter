@@ -7,6 +7,7 @@ describe("second file", () => {
 			process.env.CTRF_NATIVE_ACTIONS,
 			JSON.stringify({
 				pid: process.pid,
+				worker: process.env.MOCHA_WORKER_ID,
 				file: __filename,
 				name: this.test.fullTitle(),
 				extra,

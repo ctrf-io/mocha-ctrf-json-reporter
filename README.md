@@ -227,6 +227,7 @@ The test object in the report includes the following [CTRF properties](https://c
 | `retries`   | Number  | Optional | The number of retries attempted for the test.                                       |
 | `retryAttempts` | Array | Optional | Ordered history of attempts completed before the final attempt.                  |
 | `flaky`     | Boolean | Optional | Indicates whether the test result is flaky.                                         |
+| `threadId`  | String  | Optional | The `--parallel` worker that ran the test, such as `worker-0`, after the shard label if any. |
 
 ## What is CTRF?
 
