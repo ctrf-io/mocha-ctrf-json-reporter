@@ -48,6 +48,8 @@ module.exports = class ObservedReporter extends Reporter {
 					(a) => a.file === t.file && a.name === t.name && a.extra,
 				);
 				if (action) t.extra = action.extra;
+				// A file runs in one worker, so any of its actions names the worker.
+				t.worker = actions.find((a) => a.file === t.file)?.worker;
 			}
 			fs.writeFileSync(
 				process.env.CTRF_NATIVE_OUTPUT,

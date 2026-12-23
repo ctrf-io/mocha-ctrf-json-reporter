@@ -19,7 +19,10 @@ import {
 	createTestRuntime,
 	type RuntimeMessage,
 } from "./runtime";
-import { CTRF_MOCHA_MESSAGES_KEY } from "./worker-messages";
+import {
+	CTRF_MOCHA_MESSAGES_KEY,
+	CTRF_MOCHA_WORKER_KEY,
+} from "./worker-messages";
 
 const require = createRequire(import.meta.url);
 
@@ -199,6 +202,10 @@ export default class GenerateCtrfReport extends reporters.Base {
 		if (err.stack !== undefined) {
 			attempt.trace = err.stack;
 		}
+		const threadId = this.threadIdFor(test);
+		if (threadId !== undefined) {
+			attempt.threadId = threadId;
+		}
 
 		const testId = this.getTestId(test);
 		const retryAttempts = this.retryAttemptsByTest.get(testId) ?? [];
@@ -216,6 +223,21 @@ export default class GenerateCtrfReport extends reporters.Base {
 
 		// Clear current test after processing
 		this.currentTest = null;
+	}
+
+	/**
+	 * CTRF threadId for an attempt that ran in a `--parallel` worker, such as
+	 * `worker-0`. When this report labels a shard, the label comes first
+	 * (`2-of-4/worker-0`), so threads stay distinct when shard reports are
+	 * merged. Serial runs have no workers, so they get no threadId.
+	 */
+	private threadIdFor(test: Mocha.Test): string | undefined {
+		const workerId = (test as { [CTRF_MOCHA_WORKER_KEY]?: string })[
+			CTRF_MOCHA_WORKER_KEY
+		];
+		if (workerId === undefined) return undefined;
+		const shardId = this.ctrfEnvironment.shardId;
+		return shardId ? `${shardId}/worker-${workerId}` : `worker-${workerId}`;
 	}
 
 	private receiveWorkerMessages(test: Mocha.Test): void {
@@ -271,6 +293,10 @@ export default class GenerateCtrfReport extends reporters.Base {
 			start: startTime,
 			stop: Date.now(),
 		};
+		const threadId = this.threadIdFor(testCase);
+		if (threadId !== undefined) {
+			test.threadId = threadId;
+		}
 		if (currentRetry > 0) {
 			test.retryAttempts = this.buildRetryAttempts(testCase, currentRetry);
 		}

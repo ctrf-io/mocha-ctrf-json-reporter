@@ -6,7 +6,10 @@ import {
 	setGlobalTestRuntime,
 	type RuntimeMessage,
 } from "./runtime";
-import { CTRF_MOCHA_MESSAGES_KEY } from "./worker-messages";
+import {
+	CTRF_MOCHA_MESSAGES_KEY,
+	CTRF_MOCHA_WORKER_KEY,
+} from "./worker-messages";
 
 const require = createRequire(import.meta.url);
 // Mocha 12 renamed this CommonJS module; older parallel-capable versions use .js.
@@ -34,6 +37,20 @@ const BufferedReporter = require(bufferedReporterPath) as new (
 	createListener(eventName: string): Listener;
 };
 
+// Mocha numbers its workers from 0. Read once, before test code can change it.
+const workerId = process.env.MOCHA_WORKER_ID;
+const attemptEvents = ["retry", "pass", "fail", "pending"];
+
+/** Wrap an event's value with the worker id, without patching the runnable. */
+function withWorker(runnable: Runnable): Runnable {
+	return {
+		serialize: () => ({
+			...runnable.serialize?.(),
+			[CTRF_MOCHA_WORKER_KEY]: workerId,
+		}),
+	};
+}
+
 /** Preserve Mocha's buffered events and attach metadata only to completed attempts. */
 export default class WorkerReporter extends BufferedReporter {
 	private testActive = false;
@@ -50,7 +67,12 @@ export default class WorkerReporter extends BufferedReporter {
 	}
 
 	createListener(eventName: string): Listener {
-		const buffer = super.createListener(eventName);
+		const bufferEvent = super.createListener(eventName);
+		const buffer: Listener =
+			workerId !== undefined && attemptEvents.includes(eventName)
+				? (runnable, error) =>
+						bufferEvent(runnable && withWorker(runnable), error)
+				: bufferEvent;
 		const listener: Listener = (runnable, error) => {
 			if (eventName === "test") {
 				this.testActive = true;

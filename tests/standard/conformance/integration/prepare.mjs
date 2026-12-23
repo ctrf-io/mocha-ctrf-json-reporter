@@ -84,6 +84,13 @@ export function integrationContext(root, diagnostics) {
 				parallel: true,
 			},
 			{
+				name: "parallel-retries",
+				mode: "mixed",
+				options: configuredOptions,
+				exit: 1,
+				parallel: true,
+			},
+			{
 				name: "hooks-and-timeout",
 				mode: "hooks-and-timeout",
 				options: {},
